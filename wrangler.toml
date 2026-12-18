@@ -1,0 +1,16 @@
+name = "right-click-kiosk"
+main = "dist/worker.js"
+compatibility_date = "2026-12-06"
+no_bundle = true
+keep_vars = true
+workers_dev = true
+
+# Cloudflare builds this from GitHub: it runs `node build.mjs` (producing dist/worker.js)
+# then `npx wrangler deploy`. The D1 binding below keeps the live database connected.
+[build]
+command = "npm install && node build.mjs"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "right-click-kiosk"
+database_id = "d6054853-5c56-4e50-9bd7-72c551ba66ad"
