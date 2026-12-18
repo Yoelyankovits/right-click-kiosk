@@ -675,24 +675,29 @@ const SEC_LABELS = {
   filter: 'פילטער לויט IP', cash: 'קעש מאשין', emergency: 'עמערדזשענסי קאָד', kscreen: 'קיאסק סקרין',
   kashrus: 'כשרות און אויפזיכט', chat: 'טשעט און סופּאָרט', voip: 'voip.ms', adminlogin: 'אריינגיין אין עדמין',
 };
-// main sidebar — always the same, always visible
+// main sidebar = a short list of MAIN categories; clicking one drills into it (second panel)
+function catOf(p) { return ROUTE2CAT[p || ''] !== undefined ? ROUTE2CAT[p || ''] : ''; }
 function renderSide(p) {
   const side = document.getElementById('side'); if (!side) return;
   if (!side.dataset.built) {
     side.dataset.built = '1';
     side.innerHTML = `<div class="logo"><img src="${window.LOGO_WHITE || ''}" alt="Right Click Kiosk"></div>` +
-      NAV.map(([g, items]) => `${g ? `<h6>${g}</h6>` : '<div style="height:6px"></div>'}${items.map(([k, l]) => `<a href="#/${k}" data-nav="${k}">${l}</a>`).join('')}`).join('');
+      MENU.map(m => { const t = m.children ? m.children[0][0] : (m.route || ''); return `<a href="#/${t}" data-cat="${m.id}">${m.label}</a>`; }).join('');
   }
-  side.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (p || '')));
+  const cat = catOf(p);
+  side.querySelectorAll('[data-cat]').forEach(a => a.classList.toggle('on', a.dataset.cat === cat));
 }
-// secondary flyout panel — only on settings, next to the main sidebar
-function renderSide2(p, sub) {
+// second panel (flyout) next to the main sidebar — shows the chosen category's items
+function renderSide2(p) {
   const el = document.getElementById('side2'); if (!el) return;
-  if (p !== 'settings') { el.className = 'side2'; el.innerHTML = ''; return; }
-  const cat = CATS.some(c => c[0] === sub) ? sub : CATS[0][0];
+  const m = MENU.find(x => x.id === catOf(p));
+  if (!m || !m.children) { el.className = 'side2'; el.innerHTML = ''; return; }
+  const route = location.hash.replace(/^#\/?/, '');
+  let activeR = route; if (route === m.id) activeR = m.children[0][0];
   el.className = 'side2 show';
-  el.innerHTML = `<div class="s2head">סעטינגס</div><div class="s2search"><input id="s2q" placeholder="זוך אן איינשטעלונג..."></div>` +
-    `<div class="s2list">${CATS.map(([ck, cl, secs]) => `<a href="#/settings/${ck}" class="s2item${ck === cat ? ' on' : ''}" data-terms="${(cl + ' ' + secs.map(sk => SEC_LABELS[sk] || '').join(' ')).replace(/"/g, '')}"><span class="s2t">${cl}</span><span class="s2sub">${secs.map(sk => SEC_LABELS[sk]).join(' · ')}</span></a>`).join('')}</div>`;
+  el.innerHTML = `<div class="s2head">${m.label}</div>` +
+    (m.children.length > 7 ? `<div class="s2search"><input id="s2q" placeholder="זוכן..."></div>` : '') +
+    `<div class="s2list">${m.children.map(([r, l]) => `<a href="#/${r}" class="s2item${r === activeR ? ' on' : ''}" data-terms="${l.replace(/"/g, '')}"><span class="s2t">${l}</span></a>`).join('')}</div>`;
   const q = el.querySelector('#s2q');
   if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); el.querySelectorAll('.s2item').forEach(a => { a.style.display = (!v || a.dataset.terms.toLowerCase().includes(v)) ? '' : 'none'; }); };
 }
@@ -794,13 +799,16 @@ PAGES['soon'] = async (root) => {
 };
 
 // ---------- shell ----------
-const NAV = [
-  ['', [['', 'דעשבאָרד'], ['clients', 'קליענטן']]],
-  ['קיאסק', [['kiosks', 'קאמפיוטערס'], ['printers', 'פּרינטערס'], ['types', 'סארטן און פּרייזן'], ['apps', 'אפּס אויפ׳ן היים־סקרין'], ['filters', 'פילטער־לעוועלס'], ['schedules', 'אפן שעה'], ['locations', 'לאקאציעס און צימערן'], ['program', 'פראגראם און אינסטאלירן']]],
-  ['פעקעדזשעס', [['packages', 'קרעדיט־פעקעדזשעס'], ['subscriptions', 'סובסקריפּשאנס']]],
-  ['ריפּאָרטן', [['r-payments', 'צאלונגען'], ['r-comparison', 'פארגלייך'], ['r-usage', 'באנוץ'], ['r-sessions', 'סעסיעס'], ['r-credits', 'קרעדיט היסטאריע'], ['r-logs', 'כשרות לאג'], ['r-renew', 'אויטא־באנייען'], ['r-activity', 'ארבעטער אקטיוויטעט']]],
-  ['סיסטעם', [['support', 'טשעט / סופּאָרט'], ['users', 'ארבעטער'], ['settings', 'סעטינגס'], ['screen', 'קונה׳ס סקרין (פארויסקוק)'], ['soon', 'קומט באלד']]],
+const MENU = [
+  { id: '', label: 'דעשבאָרד', route: '' },
+  { id: 'clients', label: 'קליענטן', children: [['clients', 'קליענטן־ליסטע'], ['packages', 'קרעדיט־פּעקעדזשעס'], ['subscriptions', 'סובסקריפּשאנס']] },
+  { id: 'kiosk', label: 'קיאסק', children: [['kiosks', 'קאמפיוטערס'], ['printers', 'פּרינטערס'], ['types', 'סארטן און פּרייזן'], ['apps', 'אפּס אויפ׳ן היים־סקרין'], ['filters', 'פילטער־לעוועלס'], ['schedules', 'אפן שעה'], ['locations', 'לאקאציעס און צימערן'], ['program', 'פּראגראם און אינסטאלירן'], ['screen', 'קונה׳ס סקרין (פארויסקוק)']] },
+  { id: 'reports', label: 'ריפּאָרטן', children: [['r-payments', 'צאלונגען'], ['r-usage', 'באנוץ'], ['k-report', 'באנוץ לויט קיאסק'], ['r-sessions', 'סעסיעס'], ['r-comparison', 'פארגלייך'], ['r-credits', 'קרעדיט־היסטאריע'], ['r-renew', 'אויטא־באנייען'], ['r-activity', 'ארבעטער־אקטיוויטעט'], ['r-logs', 'כשרות־לאג']] },
+  { id: 'support', label: 'טשעט / סופּאָרט', route: 'support' },
+  { id: 'settings', label: 'סעטינגס', children: [...CATS.map(c => ['settings/' + c[0], c[1]]), ['users', 'ארבעטער'], ['soon', 'קומט באלד']] },
 ];
+const ROUTE2CAT = {};
+MENU.forEach(m => { if (m.children) m.children.forEach(([r]) => { ROUTE2CAT[r.split('/')[0]] = m.id; }); else ROUTE2CAT[m.route || ''] = m.id; });
 async function loadLookups() { S.lk = await api('GET', 'lookups'); }
 function logoutLocal() { S.token = null; S.user = null; store.set('rck_token', null); renderLogin(); }
 
@@ -839,7 +847,7 @@ async function start() {
 async function route() {
   const [p, id] = (location.hash.replace(/^#\/?/, '') || '').split('/');
   renderSide(p);
-  renderSide2(p, id);
+  renderSide2(p);
   const root = $('#page'); if (!root) return;
   if (p === 'r-usage' || p === 'r-sessions' || p === 'r-logs') S.kiosks = await api('GET', 'kiosks').catch(() => []);
   if (p !== 'clients' || !id) ss.del('ctab');
