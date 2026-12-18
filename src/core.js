@@ -732,6 +732,23 @@ export function createCore(db, env = {}) {
     // ----- reports -----
     if (res === 'reports') {
       const from = query.from || '2000-01-01', to = (query.to || '2999-12-31') + ' 23:59:59';
+      if (id === 'by-level') {
+        const rows = await all(`SELECT COALESCE(fl.name,'נישט אויסגעקליבן') level, COUNT(DISTINCT s.client_id) accounts, COUNT(*) sessions, COALESCE(SUM(s.minutes),0) minutes FROM sessions s LEFT JOIN clients c ON c.id=s.client_id LEFT JOIN filter_levels fl ON fl.id=c.filter_level_id WHERE s.started_at BETWEEN ? AND ? GROUP BY fl.id ORDER BY minutes DESC`, [from, to]);
+        const tot = await first(`SELECT COUNT(DISTINCT client_id) accounts, COUNT(*) sessions, COALESCE(SUM(minutes),0) minutes FROM sessions WHERE started_at BETWEEN ? AND ?`, [from, to]);
+        return { rows, tot };
+      }
+      if (id === 'by-kiosk') {
+        const rows = await all(`SELECT COALESCE(k.name, 'קיאסק ' || s.kiosk_id) kiosk, k.device_key, COUNT(DISTINCT s.client_id) accounts, COUNT(*) sessions, COALESCE(SUM(s.minutes),0) minutes, MIN(s.started_at) first_at, MAX(s.started_at) last_at FROM sessions s LEFT JOIN kiosks k ON k.id=s.kiosk_id WHERE s.started_at BETWEEN ? AND ? GROUP BY s.kiosk_id ORDER BY minutes DESC`, [from, to]);
+        return { rows };
+      }
+      if (id === 'by-user') {
+        const rows = await all(`SELECT s.client_id id, c.fname, c.lname, COALESCE(fl.name,'—') level, c.active, COUNT(*) sessions, COUNT(DISTINCT s.kiosk_id) kiosks, COALESCE(SUM(s.minutes),0) minutes, MIN(s.started_at) first_at, MAX(s.started_at) last_at FROM sessions s LEFT JOIN clients c ON c.id=s.client_id LEFT JOIN filter_levels fl ON fl.id=c.filter_level_id WHERE s.started_at BETWEEN ? AND ? GROUP BY s.client_id ORDER BY minutes DESC LIMIT 1000`, [from, to]);
+        return { rows };
+      }
+      if (id === 'by-month') {
+        const rows = await all(`SELECT substr(s.started_at,1,7) month, COUNT(DISTINCT s.client_id) accounts, COUNT(DISTINCT s.kiosk_id) kiosks, COUNT(*) sessions, COALESCE(SUM(s.minutes),0) minutes FROM sessions s WHERE s.started_at BETWEEN ? AND ? GROUP BY month ORDER BY month DESC`, [from, to]);
+        return { rows };
+      }
       if (id === 'usage') {
         const w = ['u.created_at BETWEEN ? AND ?'], p = [from, to];
         if (query.kind) { w.push('u.kind=?'); p.push(query.kind); }

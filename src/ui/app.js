@@ -546,6 +546,29 @@ PAGES['r-activity'] = root => reportShell(root, 'ארבעטער אקטיוויט
   return rows;
 });
 
+PAGES['r-levels'] = root => reportShell(root, 'איבערבליק לויט פילטער־לעוועל', 'וויפיל צייט אויף יעדן פילטער־לעוועל', () => '', async (f, out) => {
+  const r = await api('GET', 'reports/by-level', null, f);
+  out.innerHTML = `<div class="grid g3"><div class="card stat"><div class="l">אקאונטס</div><div class="n">${r.tot.accounts}</div></div><div class="card stat"><div class="l">סעסיעס</div><div class="n">${r.tot.sessions}</div></div><div class="card stat"><div class="l">צייט</div><div class="n">${mins(r.tot.minutes)}</div></div></div>
+  <div class="card tablewrap">${r.rows.length ? `<table><tr><th>פילטער־לעוועל</th><th class="num">אקאונטס</th><th class="num">סעסיעס</th><th class="num">צייט</th><th class="num">פון דער צייט</th></tr>${r.rows.map(x => `<tr><td>${esc(x.level)}</td><td class="num">${x.accounts}</td><td class="num">${x.sessions}</td><td class="num">${mins(x.minutes)}</td><td class="num">${r.tot.minutes ? Math.round(x.minutes / r.tot.minutes * 100) : 0}%</td></tr>`).join('')}</table>` : '<div class="empty">נאך קיין דאטא. עס הייבט זיך אן ווען די קיאסקן נוצן די נייע פראגראם.</div>'}</div>`;
+  return r.rows;
+});
+PAGES['r-kiosks'] = root => reportShell(root, 'באריכט לויט קיאסק', 'באנוץ פון יעדן קיאסק', () => '', async (f, out) => {
+  const r = await api('GET', 'reports/by-kiosk', null, f);
+  out.innerHTML = `<div class="card tablewrap">${r.rows.length ? `<table><tr><th>קיאסק</th><th>נומער</th><th class="num">אקאונטס</th><th class="num">סעסיעס</th><th class="num">צייט</th><th>ערשטע מאל</th><th>לעצטע מאל</th></tr>${r.rows.map(x => `<tr><td>${esc(x.kiosk)}</td><td class="ltr" style="text-align:right">${esc(x.device_key || '')}</td><td class="num">${x.accounts}</td><td class="num">${x.sessions}</td><td class="num">${mins(x.minutes)}</td><td>${x.first_at ? fmtDT(x.first_at) : '—'}</td><td>${x.last_at ? fmtDT(x.last_at) : '—'}</td></tr>`).join('')}</table>` : '<div class="empty">נאך קיין דאטא. עס הייבט זיך אן ווען די קיאסקן נוצן די נייע פראגראם.</div>'}</div>`;
+  return r.rows;
+});
+PAGES['r-users'] = root => reportShell(root, 'באריכט לויט אקאונט', 'באנוץ פון יעדן קונה', q => `<label class="f">קליענט<input type="text" name="client" value="${esc(q.client || '')}"></label>`, async (f, out) => {
+  const r = await api('GET', 'reports/by-user', null, f);
+  let rows = r.rows; if (f.client) { const t = f.client.toLowerCase(); rows = rows.filter(x => ((x.fname || '') + ' ' + (x.lname || '')).toLowerCase().includes(t)); }
+  out.innerHTML = `<div class="card tablewrap">${rows.length ? `<table><tr><th>קונה</th><th>לעוועל</th><th class="num">קיאסקן</th><th class="num">סעסיעס</th><th class="num">צייט</th><th>ערשטע מאל</th><th>לעצטע מאל</th></tr>${rows.map(x => `<tr><td><a href="#/clients/${x.id}">${esc((x.fname || '') + ' ' + (x.lname || ''))}</a></td><td>${esc(x.level)}</td><td class="num">${x.kiosks}</td><td class="num">${x.sessions}</td><td class="num">${mins(x.minutes)}</td><td>${x.first_at ? fmtDT(x.first_at) : '—'}</td><td>${x.last_at ? fmtDT(x.last_at) : '—'}</td></tr>`).join('')}</table>` : '<div class="empty">נאך קיין דאטא. עס הייבט זיך אן ווען די קיאסקן נוצן די נייע פראגראם.</div>'}</div>`;
+  return rows;
+});
+PAGES['r-months'] = root => reportShell(root, 'באנוץ לויטן חודש', 'וויפיל מען האט גענוצט יעדן חודש', () => '', async (f, out) => {
+  const r = await api('GET', 'reports/by-month', null, f);
+  out.innerHTML = `<div class="card tablewrap">${r.rows.length ? `<table><tr><th>חודש</th><th class="num">אקאונטס</th><th class="num">קיאסקן</th><th class="num">סעסיעס</th><th class="num">צייט</th></tr>${r.rows.map(x => `<tr><td>${esc(x.month)}</td><td class="num">${x.accounts}</td><td class="num">${x.kiosks}</td><td class="num">${x.sessions}</td><td class="num">${mins(x.minutes)}</td></tr>`).join('')}</table>` : '<div class="empty">נאך קיין דאטא. עס הייבט זיך אן ווען די קיאסקן נוצן די נייע פראגראם.</div>'}</div>`;
+  return r.rows;
+});
+
 // ----- per-computer report -----
 PAGES['k-report'] = async (root, id) => {
   const today = new Date().toISOString().slice(0, 10), monthAgo = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
@@ -803,7 +826,7 @@ const MENU = [
   { id: '', label: 'דעשבאָרד', route: '' },
   { id: 'clients', label: 'קליענטן', children: [['clients', 'קליענטן־ליסטע'], ['packages', 'קרעדיט־פּעקעדזשעס'], ['subscriptions', 'סובסקריפּשאנס']] },
   { id: 'kiosk', label: 'קיאסק', children: [['kiosks', 'קאמפיוטערס'], ['printers', 'פּרינטערס'], ['types', 'סארטן און פּרייזן'], ['apps', 'אפּס אויפ׳ן היים־סקרין'], ['filters', 'פילטער־לעוועלס'], ['schedules', 'אפן שעה'], ['locations', 'לאקאציעס און צימערן'], ['program', 'פּראגראם און אינסטאלירן'], ['screen', 'קונה׳ס סקרין (פארויסקוק)']] },
-  { id: 'reports', label: 'ריפּאָרטן', children: [['r-payments', 'צאלונגען'], ['r-usage', 'באנוץ'], ['k-report', 'באנוץ לויט קיאסק'], ['r-sessions', 'סעסיעס'], ['r-comparison', 'פארגלייך'], ['r-credits', 'קרעדיט־היסטאריע'], ['r-renew', 'אויטא־באנייען'], ['r-activity', 'ארבעטער־אקטיוויטעט'], ['r-logs', 'כשרות־לאג']] },
+  { id: 'reports', label: 'ריפּאָרטן', children: [['r-payments', 'צאלונגען'], ['r-levels', 'איבערבליק לויט לעוועל'], ['r-kiosks', 'לויט קיאסק'], ['r-users', 'לויט אקאונט'], ['r-months', 'לויטן חודש'], ['r-sessions', 'סעסיעס'], ['r-usage', 'באנוץ (מינוט/פּרינט)'], ['r-comparison', 'פארגלייך'], ['r-credits', 'קרעדיט־היסטאריע'], ['r-renew', 'אויטא־באנייען'], ['r-activity', 'ארבעטער־אקטיוויטעט'], ['r-logs', 'כשרות־לאג']] },
   { id: 'support', label: 'טשעט / סופּאָרט', route: 'support' },
   { id: 'settings', label: 'סעטינגס', children: [...CATS.map(c => ['settings/' + c[0], c[1]]), ['users', 'ארבעטער'], ['soon', 'קומט באלד']] },
 ];
