@@ -216,7 +216,7 @@ PAGES['clients'] = async (root, id) => {
     const sent = root.querySelector('#csent');
     if (clientsIO) clientsIO.disconnect();
     clientsIO = new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { rootMargin: '400px' });
-    clientsIO.observe(sent);
+    if (sent) clientsIO.observe(sent);
   };
   root.querySelector('#flt').onsubmit = e => { e.preventDefault(); guard(reload); };
   root.querySelector('#clr').onclick = () => { ss.del('cq'); route(); };
@@ -704,11 +704,16 @@ function renderSide(p) {
   const side = document.getElementById('side'); if (!side) return;
   if (!side.dataset.built) {
     side.dataset.built = '1';
-    side.innerHTML = `<div class="logo"><img src="${window.LOGO_WHITE || ''}" alt="Right Click Kiosk"></div>` +
-      MENU.map(m => { const t = m.children ? m.children[0][0] : (m.route || ''); return `<a href="#/${t}" data-cat="${m.id}">${m.label}</a>`; }).join('');
+    const link = m => { const t = m.children ? m.children[0][0] : (m.route || ''); return `<a href="#/${t}" data-cat="${m.id}"><span class="i">${sic(MENU_IC[m.id] || 'home')}</span>${m.label}</a>`; };
+    side.innerHTML = `<div class="brand"><img src="${window.LOGO_DARK || ''}" alt="Right Click Kiosk"></div><div class="snav">` +
+      MENU_GROUPS.map(([g, ids]) => `<div class="ngrp">${g ? `<span>${g}</span>` : ''}${ids.map(id => MENU.find(m => m.id === id)).filter(Boolean).map(link).join('')}</div>`).join('') +
+      `</div><div class="sfoot">${esc(S.user ? S.user.fname + ' ' + S.user.lname : '')}</div>`;
   }
   const cat = catOf(p);
   side.querySelectorAll('[data-cat]').forEach(a => a.classList.toggle('on', a.dataset.cat === cat));
+  const m = MENU.find(x => x.id === cat), r = location.hash.replace(/^#\/?/, '');
+  const child = m && m.children ? (m.children.find(([cr]) => cr === r) || m.children.find(([cr]) => cr.split('/')[0] === (p || ''))) : null;
+  const t = document.getElementById('ttl'); if (t) t.textContent = child ? child[1] : (m ? m.label : '');
 }
 // second panel (flyout) next to the main sidebar — shows the chosen category's items
 function renderSide2(p) {
@@ -822,6 +827,22 @@ PAGES['soon'] = async (root) => {
 };
 
 // ---------- shell ----------
+// BB Labels look: icons and group headers for the main sidebar
+const SIDE_IC = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.3 4.2 2 4.8 5"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  out: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10"/>',
+};
+const sic = (n, sz = 18) => `<svg class="svgi" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_IC[n] || ''}</svg>`;
+const MENU_GROUPS = [['', ['']], ['קליענטן', ['clients']], ['קיאסק', ['kiosk']], ['', ['reports', 'support']], ['', ['settings']]];
+const MENU_IC = { '': 'home', clients: 'users', kiosk: 'monitor', reports: 'chart', support: 'chat', settings: 'gear' };
 const MENU = [
   { id: '', label: 'דעשבאָרד', route: '' },
   { id: 'clients', label: 'קליענטן', children: [['clients', 'קליענטן־ליסטע'], ['packages', 'קרעדיט־פּעקעדזשעס'], ['subscriptions', 'סובסקריפּשאנס']] },
@@ -863,8 +884,13 @@ async function start() {
   try { const me = await api('GET', 'me'); S.user = me.user; } catch { return renderLogin(); }
   S.settings = await api('GET', 'settings'); await loadLookups();
   document.getElementById('root').innerHTML = `${window.DEMO_NOTE || ''}<div class="app"><nav class="side" id="side"></nav><div class="side2" id="side2"></div>
-    <div class="main"><div class="top"><div id="crumb"></div><div class="who"><span>${esc(S.user.fname + ' ' + S.user.lname)}</span>${S.settings.require_login ? '<a id="lo">ארויסלאגן</a>' : '<span class="pill warn">אן פּאַסוואָרט</span>'}</div></div><div class="page" id="page"></div></div></div>`;
-  if ($('#lo')) $('#lo').onclick = async () => { try { await api('POST', 'logout'); } catch {} logoutLocal(); };
+    <div class="main"><header class="top"><div class="tz1"><h1 id="ttl"></h1></div>
+    <div class="tz2"><div class="gsw">${sic('search', 16)}<input id="gs" placeholder="זוך א קליענט: נאמען, טעלעפאן, אימעיל" autocomplete="off" dir="auto"></div></div>
+    <div class="tz3"><a class="tb tbn" href="#/clients/new">${sic('plus', 17)}<span>נייער קליענט</span></a><a class="tb" href="#/screen">${sic('screen', 17)}<span>קונה׳ס סקרין</span></a><button class="tb" id="lo" type="button">${sic('out', 16)}<span>ארויסלאגן</span></button></div></header>
+    ${S.settings.require_login ? '' : '<div class="warnbar">טעסט: דער עדמין איז אפן אן פּאַסוואָרט. לייג נישט אריין קיין אמת׳ע קליענטן ביז מען שטעלט א פּאַסוואָרט (סעטינגס ← אריינגיין אין עדמין).</div>'}
+    <div class="page" id="page"></div></div></div>`;
+  $('#lo').onclick = async () => { if (!S.settings.require_login) { toast('דער עדמין האט נאך נישט קיין פּאַסוואָרט, דערפאר קען מען זיך נישט ארויסלאגן.'); return; } try { await api('POST', 'logout'); } catch {} logoutLocal(); };
+  $('#gs').onkeydown = e => { if (e.key !== 'Enter') return; ss.set('cq', JSON.stringify({ q: e.target.value.trim() })); if (location.hash === '#/clients') route(); else location.hash = '#/clients'; e.target.value = ''; };
   route();
 }
 async function route() {
