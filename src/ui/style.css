@@ -354,3 +354,6 @@ input[type=text],input[type=number],input[type=email],input[type=password],input
 .side .sfoot .langb{margin-top:8px;width:100%;border:1px solid #cccccc;border-radius:10px;background:#fff;color:#303030;font-weight:600;padding:6px;cursor:pointer}
 html[dir=ltr] .side a,html[dir=ltr] .s2item{text-align:left}
 html[dir=ltr] body{direction:ltr}
+
+.top .tz1 #helpBtn{width:38px;padding:0;justify-content:center;flex-shrink:0;background:#2563eb;color:#fff;border-color:#2563eb}.top .tz1 #helpBtn:hover{background:#1d4ed8}
+.top .tz1{display:flex;align-items:center;gap:10px;min-width:0}

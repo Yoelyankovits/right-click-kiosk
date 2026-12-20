@@ -830,6 +830,7 @@ PAGES['soon'] = async (root) => {
 // ---------- shell ----------
 // BB Labels look: icons and group headers for the main sidebar
 const SIDE_IC = {
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/>',
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.3 4.2 2 4.8 5"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
@@ -885,14 +886,34 @@ async function start() {
   try { const me = await api('GET', 'me'); S.user = me.user; } catch { return renderLogin(); }
   S.settings = await api('GET', 'settings'); await loadLookups();
   document.getElementById('root').innerHTML = `${window.DEMO_NOTE || ''}<div class="app"><nav class="side" id="side"></nav><div class="side2" id="side2"></div>
-    <div class="main"><header class="top"><div class="tz1"><h1 id="ttl"></h1></div>
+    <div class="main"><header class="top"><div class="tz1"><h1 id="ttl"></h1><button class="tb tbh" id="helpBtn" type="button" title="שטיצע" aria-label="שטיצע" hidden>${sic('help', 18)}</button></div>
     <div class="tz2"><div class="gsw">${sic('search', 16)}<input id="gs" placeholder="זוך א קליענט: נאמען, טעלעפאן, אימעיל" autocomplete="off" dir="auto"></div></div>
     <div class="tz3"><a class="tb tbn" href="#/clients/new">${sic('plus', 17)}<span>נייער קליענט</span></a><a class="tb" href="#/screen">${sic('screen', 17)}<span>קונה׳ס סקרין</span></a><button class="tb" id="lo" type="button">${sic('out', 16)}<span>ארויסלאגן</span></button></div></header>
     ${S.settings.require_login ? '' : '<div class="warnbar">טעסט: דער עדמין איז אפן אן פּאַסוואָרט. לייג נישט אריין קיין אמת׳ע קליענטן ביז מען שטעלט א פּאַסוואָרט (סעטינגס ← אריינגיין אין עדמין).</div>'}
     <div class="page" id="page"></div></div></div>`;
   $('#lo').onclick = async () => { if (!S.settings.require_login) { toast('דער עדמין האט נאך נישט קיין פּאַסוואָרט, דערפאר קען מען זיך נישט ארויסלאגן.'); return; } try { await api('POST', 'logout'); } catch {} logoutLocal(); };
   $('#gs').onkeydown = e => { if (e.key !== 'Enter') return; ss.set('cq', JSON.stringify({ q: e.target.value.trim() })); if (location.hash === '#/clients') route(); else location.hash = '#/clients'; e.target.value = ''; };
+  wireHelp();
   route();
+}
+// The "?" support box (web-office) shows its own floating button in a corner, which covers things.
+// Like BB Labels: hide that one and open the box from a "?" in the top bar, next to the title.
+function helpHost() { const h = document.querySelector('[data-office-help]'); return h && h.shadowRoot ? h : null; }
+function helpFix() {
+  const h = helpHost(); if (!h) return false;
+  const sr = h.shadowRoot;
+  if (!sr.querySelector('style[data-rck]')) { const st = document.createElement('style'); st.dataset.rck = '1'; st.textContent = '.fab{display:none!important}.panel{top:62px!important;bottom:auto!important}'; sr.appendChild(st); }
+  const b = $('#helpBtn'); if (b) b.hidden = false; return true;
+}
+function wireHelp() {
+  const b = $('#helpBtn'); if (!b) return;
+  b.onclick = () => {
+    const h = helpHost(); const f = h && h.shadowRoot.querySelector('.fab'); if (!f) return; f.click();
+    setTimeout(() => { const p = h.shadowRoot.querySelector('.panel'), r = b.getBoundingClientRect(); if (!p) return;
+      const en = document.documentElement.dir === 'ltr';
+      p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, en ? r.left : r.right - p.offsetWidth)) + 'px'; }, 0);
+  };
+  if (!helpFix()) { let n = 0; const t = setInterval(() => { if (helpFix() || ++n > 40) clearInterval(t); }, 500); }
 }
 async function route() {
   const [p, id] = (location.hash.replace(/^#\/?/, '') || '').split('/');
