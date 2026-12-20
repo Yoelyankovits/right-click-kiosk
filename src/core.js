@@ -386,6 +386,19 @@ export function createCore(db, env = {}) {
         }
         return out;
       }
+      if (id === 'sessions') {
+        // old hours from the old system (its usage export): only for the reports. No credit is taken and nothing counts as income.
+        // Each one carries its own mark (end_reason 'import:...'), so sending the same file again adds nothing twice.
+        const list = (body.sessions || []).filter(x => x && x.r && String(x.r).startsWith('import:')).slice(0, 2000);
+        if (!list.length) return out;
+        const before = (await first("SELECT COUNT(*) n FROM sessions WHERE end_reason LIKE 'import:%'")).n;
+        await run(`INSERT INTO sessions (client_id, kiosk_id, started_at, last_tick, ended_at, minutes, credits_used, end_reason)
+          SELECT (SELECT id FROM clients WHERE old_id = json_extract(j.value,'$.o')), json_extract(j.value,'$.k'), json_extract(j.value,'$.s'), json_extract(j.value,'$.e'), json_extract(j.value,'$.e'), json_extract(j.value,'$.m'), 0, json_extract(j.value,'$.r')
+          FROM json_each(?) j WHERE NOT EXISTS (SELECT 1 FROM sessions x WHERE x.end_reason = json_extract(j.value,'$.r'))`, [JSON.stringify(list)]);
+        const after = (await first("SELECT COUNT(*) n FROM sessions WHERE end_reason LIKE 'import:%'")).n;
+        out.created = after - before; out.skipped = list.length - out.created;
+        return out;
+      }
       if (id === 'clients') {
         const levels = await all('SELECT id, name FROM filter_levels');
         for (const c of body.clients || []) {
