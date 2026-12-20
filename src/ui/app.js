@@ -1,3 +1,4 @@
+import './lang.js';
 // Right Click Kiosk – admin (Yiddish, right-to-left)
 // window.API(method, path, body, query, headers) -> { status, data } is supplied by the host page.
 
@@ -707,7 +708,7 @@ function renderSide(p) {
     const link = m => { const t = m.children ? m.children[0][0] : (m.route || ''); return `<a href="#/${t}" data-cat="${m.id}"><span class="i">${sic(MENU_IC[m.id] || 'home')}</span>${m.label}</a>`; };
     side.innerHTML = `<div class="brand"><img src="${window.LOGO_DARK || ''}" alt="Right Click Kiosk"></div><div class="snav">` +
       MENU_GROUPS.map(([g, ids]) => `<div class="ngrp">${g ? `<span>${g}</span>` : ''}${ids.map(id => MENU.find(m => m.id === id)).filter(Boolean).map(link).join('')}</div>`).join('') +
-      `</div><div class="sfoot">${esc(S.user ? S.user.fname + ' ' + S.user.lname : '')}</div>`;
+      `</div><div class="sfoot"><div>${esc(S.user ? S.user.fname + ' ' + S.user.lname : '')}</div><button type="button" class="langb" data-notr onclick="pfSetLang(window.pfLang==='en'?'yi':'en')">${window.pfLang === 'en' ? 'אידיש' : 'English'}</button></div>`;
   }
   const cat = catOf(p);
   side.querySelectorAll('[data-cat]').forEach(a => a.classList.toggle('on', a.dataset.cat === cat));

@@ -350,3 +350,7 @@ tr:hover td{background:#fafafa}
 input[type=text],input[type=number],input[type=email],input[type=password],input[type=date],input[type=time],select,textarea{border-color:#d4d4d4;border-radius:10px}
 .s2item.on,.side a.on{outline:0}
 @media(max-width:900px){.top{grid-template-columns:1fr auto}.top .tz2{display:none}}
+
+.side .sfoot .langb{margin-top:8px;width:100%;border:1px solid #cccccc;border-radius:10px;background:#fff;color:#303030;font-weight:600;padding:6px;cursor:pointer}
+html[dir=ltr] .side a,html[dir=ltr] .s2item{text-align:left}
+html[dir=ltr] body{direction:ltr}
